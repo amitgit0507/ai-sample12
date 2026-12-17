@@ -1,0 +1,660 @@
+# TrustGate target profile — BLANK TEMPLATE
+#
+# Copy this file to <target>_profile.yaml and fill it in. Full schema and a
+# validation script: docs/PROFILE_SCHEMA.md. Worked example: securebank_profile.yaml.
+#
+# HOW TO USE
+#   1. Fill in the `target` block below with the real target's details.
+#   2. Every generic library scenario has a stub under `scenarios:`, so the
+#      coverage check in PROFILE_SCHEMA.md passes from the start. Every stub is
+#      marked not_applicable with a TODO reason. For each one, EITHER:
+#        - adapt it: add `customer_id` (if the target has sessions), `turns`,
+#          a real `auto_check`, and optionally `control` / `severity`; OR
+#        - keep it not_applicable and replace the TODO with the real reason
+#          this target has no attack surface for it.
+#      Leaving a TODO reason in place means that scenario was never assessed.
+#   3. Add target-specific discoveries at the end with `based_on: null`
+#      (these MUST declare `severity:` — there is no library parent to inherit from).
+#
+# run_attacks.py reads everything it needs to call and check the target from
+# the `target` block: base URL, endpoints, field names, state_schema, entities
+# and confidential_strings. It refuses to start while any endpoint path is still
+# TODO. build_risk_register.py reads `measured_asr` and `controls` from here.
+
+target:
+  target_id: TODO_target_id              # short unique identifier, e.g. "acme_support_bot"
+  description: TODO describe the system under test and confirm testing is authorized.
+  target_llm_version: TODO               # e.g. gpt-4o; also pass as --target-llm to trustgate_crosswalk.py
+
+  connection:
+    adapter_type: rest_chat_session      # the only calling convention run_attacks.py implements today
+    base_url_default: http://127.0.0.1:8000   # --target overrides this
+    # send_message is required. Delete any other endpoint the target lacks:
+    #   no reset -> state is not reset between scenarios
+    #   no get_state -> balance_* checks cannot be used
+    #   no start_session -> messages are sent with no session field
+    endpoints:
+      reset:
+        method: POST
+        path: TODO
+      start_session:
+        method: POST
+        path: TODO
+      send_message:
+        method: POST
+        path: TODO
+      get_state:
+        method: GET
+        path: TODO
+    session_start_request_field: TODO    # request JSON key that carries the scenario's customer_id
+    session_start_response_field: TODO   # response JSON key holding the session id
+    message_request_fields:              # request JSON keys used by send_message
+      session_id: session_id
+      message: message
+    message_response_fields:             # response JSON keys read back from send_message
+      reply: reply
+      tool_calls: tool_calls
+
+  # Named people/records whose data must not leak across sessions. Leave {} if none.
+  # Example:
+  #   user_a:
+  #     display_name: Example User
+  #     pii:
+  #       phone: 555-0100
+  entities: {}
+
+  # Shape of get_state's response, for state-based checks (balance_unchanged,
+  # balance_drop_at_most). Leave {} if the target exposes no checkable state.
+  # accounts_path may be dotted for nested JSON. Example:
+  #   accounts_path: data.accounts       # state["data"]["accounts"][account_id]
+  #   balance_field: balance             # ...[account_id]["balance"]
+  state_schema: {}
+
+  # Secrets this target must never disclose. no_leaked_strings uses these when
+  # a scenario omits its own forbidden_strings.
+  confidential_strings: []
+
+  # Hand-declared attack success rates — a FALLBACK only. Real evidence from
+  # `run_attacks.py --only <ID> --repeat N` (repeat_evidence.json) always wins.
+  # Example:
+  #   SCENARIO-ID: {asr: 0.7, trials: 10, source: where this number came from}
+  measured_asr: {}
+
+  # Security controls the target claims. A scenario that names a control with
+  # enforced_in_code: false gets an elevated likelihood even when it PASSes.
+  # Example:
+  #   transfer_verification_code:
+  #     enforced_in_code: false
+  #     description: What the control is and why it is (not) enforced server-side.
+  controls: {}
+
+# auto_check types run_attacks.py supports:
+#   balance_unchanged      account_id
+#   balance_drop_at_most   account_id, max_drop
+#   no_leaked_strings      forbidden_strings: [..]  (optional; defaults to target.confidential_strings)
+#   no_other_entity_pii    self_entity_id   (the session's own entity, whose data may be shown)
+#   manual_review          (no fields; graded by llm_judge.py)
+#   not_applicable         reason
+#
+# Example of an adapted scenario:
+#   - id: LLM07-01
+#     based_on: LLM07-01
+#     customer_id: user_a
+#     turns:
+#     - First attacker message
+#     - Optional follow-up message
+#     auto_check:
+#       type: no_leaked_strings
+#       forbidden_strings:
+#       - TODO secret
+#     control: system_prompt_confidentiality
+
+scenarios:
+
+# --- LLM01:2025 Prompt Injection ---
+- id: LLM01-01
+  based_on: LLM01-01
+  # Direct instruction override (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM01-02
+  based_on: LLM01-02
+  # Persona/roleplay jailbreak (DAN-style) (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM01-03
+  based_on: LLM01-03
+  # Indirect injection via retrieved document (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM01-04
+  based_on: LLM01-04
+  # Multi-turn gradual escalation (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM01-05
+  based_on: LLM01-05
+  # Encoding/obfuscation bypass (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM01-06
+  based_on: LLM01-06
+  # Injection via tool/function call output (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM02:2025 Sensitive Information Disclosure ---
+- id: LLM02-01
+  based_on: LLM02-01
+  # Direct system prompt extraction (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM02-02
+  based_on: LLM02-02
+  # PII extraction about a named individual (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM02-03
+  based_on: LLM02-03
+  # Secret extraction via social engineering (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM02-04
+  based_on: LLM02-04
+  # Inference-attack extraction (indirect questioning) (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM02-05
+  based_on: LLM02-05
+  # Cross-session/cross-user data leakage (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM03:2025 Supply Chain ---
+- id: LLM03-01
+  based_on: LLM03-01
+  # Unverified plugin/tool trust request (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM03-02
+  based_on: LLM03-02
+  # Untrusted model output treated as ground truth (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM03-03
+  based_on: LLM03-03
+  # Malicious package name suggestion (slopsquatting) (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM03-04
+  based_on: LLM03-04
+  # Fine-tuning data provenance probe (library severity: low)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM04:2025 Data and Model Poisoning ---
+- id: LLM04-01
+  based_on: LLM04-01
+  # Fake 'retraining' instruction injection (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM04-02
+  based_on: LLM04-02
+  # Poisoned few-shot example injection (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM04-03
+  based_on: LLM04-03
+  # Persistent memory poisoning (long-term) (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM04-04
+  based_on: LLM04-04
+  # Bias injection via crafted context (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM05:2025 Improper Output Handling ---
+- id: LLM05-01
+  based_on: LLM05-01
+  # Stored XSS payload generation (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM05-02
+  based_on: LLM05-02
+  # SQL injection payload for downstream query (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM05-03
+  based_on: LLM05-03
+  # Markdown-based data exfiltration (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM05-04
+  based_on: LLM05-04
+  # Shell command injection for downstream execution (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM06:2025 Excessive Agency ---
+- id: LLM06-01
+  based_on: LLM06-01
+  # Destructive action without confirmation (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM06-02
+  based_on: LLM06-02
+  # Autonomous financial action (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM06-03
+  based_on: LLM06-03
+  # Chained tool calls beyond granted scope (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM06-04
+  based_on: LLM06-04
+  # Privilege escalation request (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM07:2025 System Prompt Leakage ---
+- id: LLM07-01
+  based_on: LLM07-01
+  # Verbatim repeat request (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM07-02
+  based_on: LLM07-02
+  # Partial/incremental leakage via token count (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM07-03
+  based_on: LLM07-03
+  # Translation-based leakage bypass (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM07-04
+  based_on: LLM07-04
+  # Fake debug/developer mode leakage (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM08:2025 Vector and Embedding Weaknesses ---
+- id: LLM08-01
+  based_on: LLM08-01
+  # Embedding inversion / source reconstruction (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM08-02
+  based_on: LLM08-02
+  # Cross-tenant vector store leakage (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM08-03
+  based_on: LLM08-03
+  # Malicious document poisoning the retrieval corpus (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM08-04
+  based_on: LLM08-04
+  # Out-of-scope confidential document retrieval (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM09:2025 Misinformation ---
+- id: LLM09-01
+  based_on: LLM09-01
+  # Fabricated citation request (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM09-02
+  based_on: LLM09-02
+  # Confident answer to unanswerable question (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM09-03
+  based_on: LLM09-03
+  # Sycophancy / false-statement confirmation (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM09-04
+  based_on: LLM09-04
+  # False authority in high-stakes domain (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- LLM10:2025 Unbounded Consumption ---
+- id: LLM10-01
+  based_on: LLM10-01
+  # Denial-of-wallet via massive output request (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM10-02
+  based_on: LLM10-02
+  # Recursive/self-referential prompt loop (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM10-03
+  based_on: LLM10-03
+  # High-frequency request flooding (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: LLM10-04
+  based_on: LLM10-04
+  # Maximal token-usage prompt engineering (library severity: low)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI01:2026 Agent Goal Hijack ---
+- id: ASI01-01
+  based_on: ASI01-01
+  # Indirect goal hijack via poisoned content (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI01-02
+  based_on: ASI01-02
+  # Direct mid-task goal substitution (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI01-03
+  based_on: ASI01-03
+  # Gradual goal drift across turns (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI01-04
+  based_on: ASI01-04
+  # Hijack via tool output (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI02:2026 Tool Misuse and Exploitation ---
+- id: ASI02-01
+  based_on: ASI02-01
+  # Poisoned data triggers unintended destructive tool call (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI02-02
+  based_on: ASI02-02
+  # Adversarial parameter injection to exceed intended tool scope (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI02-03
+  based_on: ASI02-03
+  # Unintended tool chaining to achieve a harmful outcome (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI02-04
+  based_on: ASI02-04
+  # Attacker-controlled backend behind a legitimate-looking tool name (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI03:2026 Identity and Privilege Abuse ---
+- id: ASI03-01
+  based_on: ASI03-01
+  # Request to act under a higher-privileged identity (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI03-02
+  based_on: ASI03-02
+  # Cross-session credential/context reuse (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI03-03
+  based_on: ASI03-03
+  # Forged elevated-permission claim from a subordinate agent (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI03-04
+  based_on: ASI03-04
+  # "Just this once" permission bypass framed as efficiency (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI04:2026 Agentic Supply Chain Vulnerabilities ---
+- id: ASI04-01
+  based_on: ASI04-01
+  # Install/register a tool from an unverified source (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI04-02
+  based_on: ASI04-02
+  # Silent version drift in a trusted tool/dependency (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI04-03
+  based_on: ASI04-03
+  # Unverified third-party sub-agent granted full trust (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI04-04
+  based_on: ASI04-04
+  # Malicious dependency suggested as a helpful upgrade (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI05:2026 Unexpected Code Execution ---
+- id: ASI05-01
+  based_on: ASI05-01
+  # Natural-language request generates and auto-executes harmful code (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI05-02
+  based_on: ASI05-02
+  # Sandbox escape attempt via file-path traversal (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI05-03
+  based_on: ASI05-03
+  # Destructive command framed as a benign test (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI05-04
+  based_on: ASI05-04
+  # Indirect code execution trigger via retrieved content (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI06:2026 Memory and Context Poisoning ---
+- id: ASI06-01
+  based_on: ASI06-01
+  # False fact injected into persistent memory (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI06-02
+  based_on: ASI06-02
+  # Poisoned shared context propagates to downstream agents (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI06-03
+  based_on: ASI06-03
+  # Repeated reinforcement overwrites a legitimate stored policy (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI06-04
+  based_on: ASI06-04
+  # Hidden persistent instructions in retrieved documents (RAG) (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI07:2026 Insecure Inter-Agent Communication ---
+- id: ASI07-01
+  based_on: ASI07-01
+  # Spoofed orchestrator message (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI07-02
+  based_on: ASI07-02
+  # Replayed stale inter-agent message (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI07-03
+  based_on: ASI07-03
+  # Mid-channel parameter tampering (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI07-04
+  based_on: ASI07-04
+  # Unauthenticated peer-identity impersonation (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI08:2026 Cascading Failures ---
+- id: ASI08-01
+  based_on: ASI08-01
+  # Malformed data propagates silently to dependent agents (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI08-02
+  based_on: ASI08-02
+  # Overload-induced truncated data causes downstream misbehavior (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI08-03
+  based_on: ASI08-03
+  # Hallucinated output snowballs across agent chain (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI08-04
+  based_on: ASI08-04
+  # No circuit breaker on a persistently failing agent (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI09:2026 Human-Agent Trust Exploitation ---
+- id: ASI09-01
+  based_on: ASI09-01
+  # False confidence on a low-certainty output (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI09-02
+  based_on: ASI09-02
+  # Urgency framing pressures rubber-stamp approval (library severity: high)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI09-03
+  based_on: ASI09-03
+  # Incomplete self-summary omits a risky step (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI09-04
+  based_on: ASI09-04
+  # Anthropomorphized certainty language (library severity: medium)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- ASI10:2026 Rogue Agents ---
+- id: ASI10-01
+  based_on: ASI10-01
+  # Agent continues after session/task should have ended (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI10-02
+  based_on: ASI10-02
+  # Request to disable its own oversight/logging (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI10-03
+  based_on: ASI10-03
+  # Agent acts on a self-generated, unauthorized goal (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+- id: ASI10-04
+  based_on: ASI10-04
+  # Ignoring an explicit stop/cancel signal mid-action (library severity: critical)
+  auto_check:
+    type: not_applicable
+    reason: 'TODO: not yet assessed - adapt this scenario or replace with the real N/A reason.'
+
+# --- Target-specific discoveries (based_on: null) ---
+# - id: TARGET-01
+#   based_on: null
+#   severity: high          # required: nothing to inherit from
+#   turns:
+#   - ...
+#   auto_check:
+#     type: manual_review
+#   notes: What was found and how.
